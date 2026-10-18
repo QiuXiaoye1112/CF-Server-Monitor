@@ -12,6 +12,6 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: npm test
+      - run: npm run test:all
       - run: npm run build:frontend
       - run: npx wrangler deploy --dry-run --outdir worker-build

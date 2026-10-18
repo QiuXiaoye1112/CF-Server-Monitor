@@ -3,7 +3,7 @@
 ## 1. 准备
 
 - Cloudflare 账户，开启 Workers 和 D1。
-- Node.js 22 或更新版本。
+- Node.js 22.19 或更新版本。
 
 ```sh
 git clone https://github.com/QiuXiaoye1112/CF-Server-Monitor.git
