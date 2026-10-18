@@ -127,7 +127,7 @@
         </div>
       </div>
       <div class="stat-item">
-        <div class="stat-label">{{ trans.totalTraffic }}</div>
+        <div class="stat-label">{{ trans.periodTotalTraffic }}</div>
         <div class="stat-main-value stat-main-value-sm">{{ formatBytes(stats.globalNetRx) }} ↓ | ↑ {{ formatBytes(stats.globalNetTx) }}</div>
       </div>
       <div class="stat-item">
@@ -358,8 +358,6 @@
       @close="closeLiveConnection"
       @continue="continueLiveConnection"
     />
-
-    <Footer />
   </div>
 </template>
 
@@ -369,7 +367,6 @@ import { useRouter } from 'vue-router'
 import TerminalHeader from '../components/TerminalHeader.vue'
 import ServerBarCard from '../components/ServerBarCard.vue'
 import ServerRingCard from '../components/ServerRingCard.vue'
-import Footer from '../components/Footer.vue'
 import OsIcon from '../components/OsIcon.vue'
 import LiveConnectionTimeoutModal from '../components/LiveConnectionTimeoutModal.vue'
 import { fetchConfig, fetchServersAll, fetchServersAllWithProgress, formatBytes, createLiveSocket, getFlagRegionCode, isServerOnline, normalizeLiveSocketTimeoutMinutes } from '../utils/api.js'
@@ -920,8 +917,8 @@ const recomputeStats = (currentTs = Date.now()) => {
       speedIn += parseFloat(s.net_in_speed) || 0
       speedOut += parseFloat(s.net_out_speed) || 0
     }
-    netRx += parseFloat(s.net_rx) || 0
-    netTx += parseFloat(s.net_tx) || 0
+    netRx += parseFloat(s.net_rx_monthly) || 0
+    netTx += parseFloat(s.net_tx_monthly) || 0
     if (s.region) {
       const key = String(s.region).toUpperCase()
       regionCounts[key] = (regionCounts[key] || 0) + 1

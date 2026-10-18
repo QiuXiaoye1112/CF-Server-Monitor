@@ -40,3 +40,14 @@ Thumbs.db
 # Cloudflare Workers
 .wrangler/
 dist/
+
+# Local credentials and build outputs
+.dev.vars
+.dev.vars.*
+.env.*
+wrangler.deploy.json
+worker-build/
+worker-baseline/
+*-manifest.json
+
+node_modules

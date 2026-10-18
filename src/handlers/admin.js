@@ -13,10 +13,8 @@ import { getNextServerHistoryPartitionId, HISTORY_MAX_PARTITION_ID } from '../da
 import { isValidTrafficCorrection, normalizeConnectionMode, normalizePingMode, normalizeWssReportInterval, validateAgentConfigInput, validatePingNode, validateNetworkInterfaces } from '../utils/agentConfig.js';
 import { scheduleAgentConfigChanged, scheduleAgentReportModeChanged } from '../utils/agentConfigNotify.js';
 import { detectBillingCycle, detectCurrencySymbol, normalizeBillingCycle, normalizeCurrency, normalizePrice, renewExpireDateIfNeeded } from '../utils/serverBilling.js';
-import { THEME_PREVIEW_AUTH_TTL_SECONDS } from '../utils/config.js';
 
 const PING_NODE_FIELDS = ['custom_ct', 'custom_cu', 'custom_cm', 'custom_bd', 'node_1', 'node_2', 'node_3', 'node_4'];
-const THEME_PREVIEW_AUTH_COOKIE = 'cfsm_theme_preview_auth';
 const DURABLE_OBJECTS_WEBSOCKET_MESSAGE_BILLING_RATIO = 20;
 
 function toUsageNumber(value) {
@@ -135,36 +133,6 @@ function hasAppearanceInput(settings) {
   return APPEARANCE_FIELDS
     .filter(field => field !== 'theme_options')
     .some(field => settings[field] !== undefined);
-}
-
-function extractBearerToken(request) {
-  const authHeader = request.headers.get('Authorization') || '';
-  const parts = authHeader.trim().split(/\s+/);
-  return parts[0] === 'Bearer' && parts[1] ? parts[1] : '';
-}
-
-function buildThemePreviewUrl(request, themeUrl) {
-  const previewUrl = new URL('/', request.url);
-  previewUrl.searchParams.set('theme_url', themeUrl);
-  return previewUrl.toString();
-}
-
-function buildThemePreviewAuthCookie(request, token) {
-  const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : '';
-  return `${THEME_PREVIEW_AUTH_COOKIE}=${encodeURIComponent(token)}; Max-Age=${THEME_PREVIEW_AUTH_TTL_SECONDS}; Path=/; HttpOnly; SameSite=Lax${secure}`;
-}
-
-function buildClearThemePreviewAuthCookie(request) {
-  const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : '';
-  return `${THEME_PREVIEW_AUTH_COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax${secure}`;
-}
-
-function createSuccessResponseWithCookies(data, cookies = []) {
-  const headers = new Headers({ 'Content-Type': 'application/json' });
-  for (const cookie of cookies) {
-    if (cookie) headers.append('Set-Cookie', cookie);
-  }
-  return new Response(JSON.stringify(data), { status: 200, headers });
 }
 
 function normalizeThemeUrl(value) {
@@ -515,26 +483,14 @@ async function handleLoginAction({ request, env, sys, data }) {
 }
 
 function handleLogoutAction({ request }) {
-  return createSuccessResponseWithCookies({
-    success: true
-  }, [
-    buildClearAuthCookie(request),
-    buildClearThemePreviewAuthCookie(request)
-  ]);
-}
-
-function handleClearThemePreviewAuthAction({ request }) {
-  return createSuccessResponseWithCookies({
-    success: true
-  }, [
-    buildClearThemePreviewAuthCookie(request)
-  ]);
+  return createSuccessResponse({ success: true }, {
+    'Set-Cookie': buildClearAuthCookie(request)
+  });
 }
 
 const PUBLIC_ADMIN_ACTION_HANDLERS = {
   login: handleLoginAction,
   logout: handleLogoutAction,
-  clear_theme_preview_auth: handleClearThemePreviewAuthAction
 };
 
 export function sanitizeAdminSettings(fullSettings = {}) {
@@ -551,28 +507,6 @@ async function handleGetSettingsAction({ env, sys, loadFullSettings }) {
     success: true,
     settings: sanitizeAdminSettings(fullSettings),
     api_secret: env.API_SECRET
-  });
-}
-
-async function handleStartThemePreviewAction({ request, data }) {
-  const normalizedThemeUrl = normalizeThemeUrl(data.theme_url);
-  if (!normalizedThemeUrl) {
-    return createBadRequestResponse('invalidThemeUrl');
-  }
-  if (!await validateThemeUrlAvailable(normalizedThemeUrl)) {
-    return createBadRequestResponse('invalidThemeUrl');
-  }
-
-  const token = extractBearerToken(request);
-  if (!token) {
-    return simpleAuthResponse();
-  }
-
-  return createSuccessResponse({
-    success: true,
-    preview_url: buildThemePreviewUrl(request, normalizedThemeUrl)
-  }, {
-    'Set-Cookie': buildThemePreviewAuthCookie(request, token)
   });
 }
 
@@ -737,7 +671,6 @@ async function handleSendTestNotificationAction({ data }) {
 
 const AUTHENTICATED_ADMIN_ACTION_HANDLERS = {
   get_settings: handleGetSettingsAction,
-  start_theme_preview: handleStartThemePreviewAction,
   save_theme_options: handleSaveThemeOptionsAction,
   list: handleListAction,
   d1_usage: handleD1UsageAction,

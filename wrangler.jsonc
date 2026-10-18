@@ -1,0 +1,50 @@
+{
+  "name": "monitor",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-18",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "account_id": "f9b23a09fbc4a0668e018bc62c0148f9",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ethan-server-monitor",
+      "database_id": "13c93acb-39c0-4ddd-bed4-a7ea5988a34f"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "METRICS_BROADCASTER",
+        "class_name": "MetricsBroadcaster"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "MetricsBroadcaster"
+      ]
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "*/1 * * * *",
+      "0 * * * *"
+    ]
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.1
+  },
+  "keep_vars": true,
+  "$schema": "./node_modules/wrangler/config-schema.json"
+}
