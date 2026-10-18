@@ -103,7 +103,6 @@
           :groups="groups"
           :active-tab="activeTab"
           :selected-api-index="selectedApiIndex"
-          :latest-agent-version="latestAgentVersion"
           :copied-server-id="copiedServerId"
           :copied-note-server-id="copiedNoteServerId"
           :copied-spec-key="copiedSpecKey"
@@ -550,7 +549,7 @@ import EditServerModal from './components/EditServerModal.vue'
 import BatchEditServersModal from './components/BatchEditServersModal.vue'
 import DeleteServerModal from './components/DeleteServerModal.vue'
 import CopyCommandModal from './components/CopyCommandModal.vue'
-import { adminApi, login, logout as apiLogout, upgradeDatabase, clearHistory, fetchConfig } from '../../utils/api'
+import { adminApi, login, logout as apiLogout, upgradeDatabase, clearHistory } from '../../utils/api'
 import { hasMultipleApiBases, getApiBases } from '../../utils/config.js'
 import { copyTextToClipboard } from '../../utils/clipboard.js'
 import { t, useTranslation } from '../../utils/i18n'
@@ -566,45 +565,6 @@ const trans = useTranslation()
 const route = useRoute()
 const router = useRouter()
 const appConfig = inject('appConfig', {})
-let startupConfigConsumed = false
-const AGENT_RELEASE_URL = 'https://api.github.com/repos/QiuXiaoye1112/cfsm-agent/releases/latest'
-const AGENT_RELEASE_FAILURE_TTL = 30 * 1000
-
-let cachedAgentReleaseVersion = ''
-let cachedAgentReleaseFailureAt = 0
-let agentReleasePromise = null
-
-const normalizeVersion = (version) => String(version || '').trim()
-
-const fetchLatestAgentReleaseVersion = async () => {
-  if (cachedAgentReleaseVersion) return cachedAgentReleaseVersion
-  if (cachedAgentReleaseFailureAt && Date.now() - cachedAgentReleaseFailureAt < AGENT_RELEASE_FAILURE_TTL) return ''
-  if (agentReleasePromise) return agentReleasePromise
-
-  agentReleasePromise = fetch(AGENT_RELEASE_URL, {
-    headers: { Accept: 'application/vnd.github+json' }
-  }).then(async (res) => {
-    if (!res.ok) throw new Error(`GitHub release request failed: ${res.status}`)
-    const release = await res.json()
-    const version = normalizeVersion(release?.tag_name)
-    if (version) {
-      cachedAgentReleaseVersion = version
-      cachedAgentReleaseFailureAt = 0
-    } else {
-      cachedAgentReleaseFailureAt = Date.now()
-    }
-    return version
-  }).catch((e) => {
-    cachedAgentReleaseFailureAt = Date.now()
-    console.error('[ERROR] Load latest agent release failed:', e)
-    return ''
-  }).finally(() => {
-    agentReleasePromise = null
-  })
-
-  return agentReleasePromise
-}
-
 const getMessage = (msg) => {
   if (typeof msg === 'string') {
     const translated = t(msg)
@@ -882,7 +842,6 @@ const servers = ref([])
 const selectedServers = ref([])
 const stats = ref({ total: '-', online: 0, offline: 0, avg_cpu: 0 })
 const groups = ref(['Default'])
-const latestAgentVersion = ref('')
 const newServerName = ref('')
 const newServerGroup = ref('')
 
@@ -1208,7 +1167,6 @@ const handleLogin = async () => {
     await Promise.all([
       loadSettings(),
       loadServers(),
-      loadLatestAgentVersion()
     ])
   } else {
     loginError.value = result.status === 403 ? 'Please complete the verification' : trans.value.errorInvalidUsername
@@ -1226,7 +1184,6 @@ const logout = async () => {
   }
   apiLogout()
   isLoggedIn.value = false
-  latestAgentVersion.value = ''
   clearTurnstile()
   await loadTurnstileConfig()
   window.location.href = '/'
@@ -1249,7 +1206,6 @@ const initAdmin = async () => {
     await Promise.all([
       loadSettings(),
       loadServers(),
-      loadLatestAgentVersion()
     ])
   } else {
     await loadTurnstileConfig()
@@ -1287,7 +1243,6 @@ const switchAdminSite = async () => {
     await Promise.all([
       loadSettings(),
       loadServers(),
-      loadLatestAgentVersion()
     ])
   } finally {
     adminSiteLoading.value = false
@@ -1297,26 +1252,6 @@ const switchAdminSite = async () => {
 const handleAdminApiIndexChange = async () => {
   syncApiIndexQuery()
   await switchAdminSite()
-}
-
-const getStartupConfigForCurrentSite = () => {
-  if (startupConfigConsumed) return null
-  if (selectedApiIndex.value !== 0) return null
-  if (!appConfig || typeof appConfig !== 'object' || Object.keys(appConfig).length === 0) return null
-  startupConfigConsumed = true
-  return appConfig
-}
-
-const loadLatestAgentVersion = async () => {
-  try {
-    const startupConfig = getStartupConfigForCurrentSite()
-    const config = startupConfig || await fetchConfig(selectedApiIndex.value)
-    const configVersion = normalizeVersion(config?.last_agent_version)
-    latestAgentVersion.value = configVersion || await fetchLatestAgentReleaseVersion()
-  } catch (e) {
-    console.error('[ERROR] Load latest agent version failed:', e)
-    latestAgentVersion.value = await fetchLatestAgentReleaseVersion()
-  }
 }
 
 const loadSettings = async () => {
@@ -1623,7 +1558,6 @@ const loadServers = async () => {
 const refreshServers = async () => {
   await Promise.all([
     loadServers(),
-    loadLatestAgentVersion()
   ])
 }
 

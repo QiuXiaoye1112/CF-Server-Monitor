@@ -51,14 +51,13 @@
             <th>{{ trans.expirationDate.toUpperCase() }}</th>
             <th>{{ trans.autoRenewal.toUpperCase() }}</th>
             <th>{{ trans.traffic.toUpperCase() }}</th>
-            <th>{{ trans.agentVersion.toUpperCase() }}</th>
             <th>{{ trans.status.toUpperCase() }}</th>
             <th>{{ trans.actions.toUpperCase() }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="servers.length === 0">
-            <td colspan="14" class="empty-state"><span class="empty-icon">📦</span> {{ trans.noServers }}</td>
+            <td colspan="13" class="empty-state"><span class="empty-icon">📦</span> {{ trans.noServers }}</td>
           </tr>
           <tr
             v-for="server in servers"
@@ -144,13 +143,6 @@
               >{{ server.traffic_limit ? formatBytes(server.traffic_limit * 1024 * 1024 * 1024) : '-' }}</span>
             </td>
             <td>
-              <span
-                class="spec-text"
-                :class="[getAgentVersionClass(server.agent_version), { 'spec-copied': isSpecCopied(server, 'agent_version') }]"
-                @click.stop="emitCopySpec(server, 'agent_version', server.agent_version)"
-              >{{ server.agent_version || '●' }}</span>
-            </td>
-            <td>
               <span :style="{ color: server.is_online ? 'var(--accent-green)' : 'var(--accent-red)' }" class="font-bold">{{ (server.is_online ? '● ' + trans.online : '● ' + trans.offline).toUpperCase() }}</span>
             </td>
             <td>
@@ -185,7 +177,6 @@ const props = defineProps({
   groups: { type: Array, default: () => ['Default'] },
   activeTab: { type: String, default: 'servers' },
   selectedApiIndex: { type: Number, default: 0 },
-  latestAgentVersion: { type: String, default: '' },
   copiedServerId: { type: [String, Number], default: null },
   copiedNoteServerId: { type: [String, Number], default: null },
   copiedSpecKey: { type: String, default: null }
@@ -461,12 +452,6 @@ const formatServerPrice = (server) => {
   return `${currency}${trimDisplayPrice(price)}/${cycleLabel}`
 }
 const isServerAutoRenewal = (server) => isEnabledFlag(server.auto_renewal)
-const normalizeVersion = (version) => String(version || '').trim()
-const getAgentVersionClass = (version) => {
-  const latest = normalizeVersion(props.latestAgentVersion)
-  if (!latest) return ''
-  return normalizeVersion(version) === latest ? 'text-green' : 'text-red'
-}
 const getServerQuery = () => props.selectedApiIndex ? `?apiIndex=${props.selectedApiIndex}` : ''
 // 详情页是公开页面，走域名根路径入口 /#/server/:id
 const getServerDetailHref = (server) => `/#/server/${encodeURIComponent(server.id)}${getServerQuery()}`
