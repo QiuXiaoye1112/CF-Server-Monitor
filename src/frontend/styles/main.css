@@ -3044,7 +3044,7 @@ body::before {
    -------------------------------------------------------------------------- */
 .sysinfo-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 1px;
     /* background: var(--border-color); */
 }
@@ -4824,6 +4824,10 @@ body.mikus-theme .mikus-stats-mascot-img {
 @media (max-width: 1200px) {
     .charts-container {
         grid-template-columns: 1fr;
+    }
+
+    .sysinfo-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
     .settings-grid {
