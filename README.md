@@ -1,52 +1,49 @@
-# CF-Server-Monitor · 个人维护版
+# CF-Server-Monitor 搭建
 
-基于 [huilang-me/CF-Server-Monitor](https://github.com/huilang-me/CF-Server-Monitor)，由 QiuXiaoye1112 独立维护。保留上游 Git 历史及 MIT 许可证。
+## 1. 准备
 
-## 当前版本
-
-整理自 2026-10-18 当前线上生效的源码：
-
-- 仪表盘顶部、条形卡片和环形卡片统一按本期流量统计。
-- 移除主题商店、捐赠入口及专用接口，移除版本和署名页脚。
-- 安装与卸载命令统一使用 Go 探针、直连 GitHub，移除版本类型与代理选择。
-- 保留通用自定义主题配置。
-
-此前未部署的 Xray 流量集成草稿不在本版本内。
-
-## 开发
-
-使用 Node.js 22 或更高版本。
+- Cloudflare 账户，开启 Workers 和 D1。
+- Node.js 22 或更新版本。
 
 ```sh
+git clone https://github.com/QiuXiaoye1112/CF-Server-Monitor.git
+cd CF-Server-Monitor
 npm ci
-npm test
-npm run dev:frontend
+npx wrangler login
 ```
 
-Worker 本地调试用 `npm run dev`，整体构建用 `npm run build:frontend`。
+## 2. 配置 Worker 和数据库
 
-## 部署
+继续使用当前站点时，直接使用仓库中的 `wrangler.jsonc`，它已指向现有 `monitor` Worker 和 D1 数据库，部署会保留在线环境变量及密码。
 
-`wrangler.jsonc` 指向现有 Worker `monitor` 和现有 D1 数据库，保留在线环境变量。密码和 API_SECRET 存储在 Cloudflare，不提交到仓库。
+搭建全新站点时先创建 D1：
 
 ```sh
-npx wrangler login
+npx wrangler d1 create server-monitor-db
+```
+
+将 `wrangler.jsonc` 中的 `account_id`、`name`、`d1_databases` 替换为你的账户、Worker 名称和数据库信息。后台首次访问时会自动初始化表结构。
+
+## 3. 部署面板
+
+```sh
+npm test
 npm run deploy
 ```
 
-GitHub Actions 每次推送运行检查。手动部署前，在 **Settings → Secrets and variables → Actions** 添加：
+新站点需要在 Cloudflare Worker 的设置中添加 Secret `API_SECRET`（设置一个足够长的随机值），并设置变量 `API_USER_NAME`。已有站点沿用现有配置。
 
-- `CF_API_TOKEN`：有权限部署该 Worker 并访问其 D1 绑定的 Cloudflare API Token。
-- `CF_ACCOUNT_ID`：`f9b23a09fbc4a0668e018bc62c0148f9`。
+部署后访问 Worker 地址的 `/admin`，根据页面提示登录和完成设置。自定义域名可在 Cloudflare Worker 的 **Settings → Domains & Routes → Add → Custom domain** 绑定。
 
-然后进入 **Actions → Deploy monitor → Run workflow**，更新现有线上 Worker。仓库不自动同步上游，也不自动发布。新建独立站点前先修改 Worker 名称、账户和数据库绑定，并配置自己的 API_SECRET。
+## 4. 添加主机
 
-## 探针与文档
+后台添加主机，复制生成的安装命令，在目标服务器执行。脚本和探针发布包均来自 [QiuXiaoye1112/cfsm-agent](https://github.com/QiuXiaoye1112/cfsm-agent)。安装完成后回到面板查看在线状态。
 
-Go 探针是独立上游项目 [huilang-me/cfsm-agent](https://github.com/huilang-me/cfsm-agent)，本次没有迁移它，安装命令仍从它下载。
+## GitHub Actions 部署
 
-- [上游使用说明](README-upstream.md)
-- [API 文档](API.md)
-- [许可证](LICENSE)
+在仓库 **Settings → Secrets and variables → Actions** 添加：
 
-上游说明包含原版功能，存在差异时以本文件及源码为准。
+- `CF_API_TOKEN`：有权限部署 Worker 并访问 D1 绑定的 Cloudflare API Token。
+- `CF_ACCOUNT_ID`：你的 Cloudflare 账户 ID。
+
+进入 **Actions → Deploy monitor → Run workflow** 手动部署。部署前确认 `wrangler.jsonc` 中的账户、Worker 和数据库绑定正确。

@@ -567,7 +567,7 @@ const route = useRoute()
 const router = useRouter()
 const appConfig = inject('appConfig', {})
 let startupConfigConsumed = false
-const AGENT_RELEASE_URL = 'https://api.github.com/repos/huilang-me/cfsm-agent/releases/latest'
+const AGENT_RELEASE_URL = 'https://api.github.com/repos/QiuXiaoye1112/cfsm-agent/releases/latest'
 const AGENT_RELEASE_FAILURE_TTL = 30 * 1000
 
 let cachedAgentReleaseVersion = ''
@@ -1660,11 +1660,11 @@ const resolveServerPingNode = (server, field) => {
 
 const getUninstallCommand = () => {
   if (deleteTargetOs.value === 'windows') {
-    const ghUrl = buildGhRawUrl('/huilang-me/cfsm-agent/main/install.ps1')
+    const ghUrl = buildGhRawUrl('/QiuXiaoye1112/cfsm-agent/main/install.ps1')
     return `$script = "$env:TEMP\\install-cf-probe.ps1"; Invoke-WebRequest -Uri ${quotePowerShellArg(ghUrl)} -OutFile $script -UseBasicParsing; PowerShell -ExecutionPolicy Bypass -File $script uninstall`
   }
   const sudoPrefix = deleteTargetOs.value === 'mac' ? 'sudo ' : ''
-  const ghUrl = buildGhRawUrl('/huilang-me/cfsm-agent/main/install.sh')
+  const ghUrl = buildGhRawUrl('/QiuXiaoye1112/cfsm-agent/main/install.sh')
   const uninstallCommand = `curl -fsSL ${quotePosixShellArg(ghUrl)} | ${sudoPrefix}sh -s -- uninstall`
   if (deleteTargetOs.value === 'linux' && deleteInstallMode.value === 'cfsm-user') {
     return buildUninstallAsCfsmCommand(uninstallCommand)
@@ -1811,12 +1811,12 @@ const getCustomInstallCommand = () => {
     if (networkInterface.value) params.push(`-interface='${networkInterface.value}'`)
     if (hasCorrectionValue(rxCorrection.value)) params.push(`-rx_correction='${rxCorrection.value}'`)
     if (hasCorrectionValue(txCorrection.value)) params.push(`-tx_correction='${txCorrection.value}'`)
-    const ghUrl = buildGhRawUrl('/huilang-me/cfsm-agent/main/install.ps1')
+    const ghUrl = buildGhRawUrl('/QiuXiaoye1112/cfsm-agent/main/install.ps1')
     return `$script = "$env:TEMP\\install-cf-probe.ps1"; Invoke-WebRequest -Uri ${quotePowerShellArg(ghUrl)} -OutFile $script -UseBasicParsing; PowerShell -ExecutionPolicy Bypass -File $script ${params.join(' ')}`
   }
   if (targetOs.value === 'docker') {
     const safeTag = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/.test(version) ? version : 'latest'
-    const image = `ghcr.io/huilang-me/cfsm-agent:${safeTag}`
+    const image = `ghcr.io/qiuxiaoye1112/cfsm-agent:${safeTag}`
     return [
       'docker run -d --name cf-probe --restart=unless-stopped --network=host \\',
       '  -v cf-probe-data:/data \\',
@@ -1845,7 +1845,7 @@ const getCustomInstallCommand = () => {
   if (networkInterface.value) params.push(`-interface=${networkInterface.value}`)
   if (hasCorrectionValue(rxCorrection.value)) params.push(`-rx_correction=${rxCorrection.value}`)
   if (hasCorrectionValue(txCorrection.value)) params.push(`-tx_correction=${txCorrection.value}`)
-  const ghUrl = buildGhRawUrl('/huilang-me/cfsm-agent/main/install.sh')
+  const ghUrl = buildGhRawUrl('/QiuXiaoye1112/cfsm-agent/main/install.sh')
   const installCommand = `curl -fsSL ${quotePosixShellArg(ghUrl)} | sh -s -- ${params.join(' ')}`
   if (!isDedicatedUserInstall) return installCommand
 
