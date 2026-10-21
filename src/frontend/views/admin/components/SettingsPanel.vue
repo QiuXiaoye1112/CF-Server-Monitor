@@ -36,7 +36,6 @@
               <option value="auto">{{ trans.languageAuto }}</option>
               <option value="zh">{{ trans.languageChinese }}</option>
               <option value="en">{{ trans.languageEnglish }}</option>
-              <option value="es">{{ trans.languageSpanish }}</option>
             </select>
           </div>
         </div>
