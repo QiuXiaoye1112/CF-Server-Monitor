@@ -1417,9 +1417,12 @@ const loadAllHistory = async (hours) => {
       updateChartDataset(charts.loss, 7, allData, fieldAccessor('loss_node_4', true))
       updateLoadChart(charts.load, allData)
 
-      const avg = (arr, field, skipZero = true) => {
+      const avg = (arr, field, skipZero = true, decimals = 0) => {
         const vals = arr.map(d => parseFloat(d[field])).filter(v => !isNaN(v) && (skipZero ? v !== 0 : true))
-        return vals.length ? Math.round(vals.reduce((s, v) => s + v, 0) / vals.length) : null
+        if (!vals.length) return null
+        const mean = vals.reduce((s, v) => s + v, 0) / vals.length
+        const factor = Math.pow(10, decimals)
+        return Math.round(mean * factor) / factor
       }
       avgPingCt.value = avg(allData, 'ping_ct')
       avgPingCu.value = avg(allData, 'ping_cu')
@@ -1429,14 +1432,14 @@ const loadAllHistory = async (hours) => {
       avgPingNode2.value = avg(allData, 'ping_node_2')
       avgPingNode3.value = avg(allData, 'ping_node_3')
       avgPingNode4.value = avg(allData, 'ping_node_4')
-      avgLossCt.value = avg(allData, 'loss_ct', false)
-      avgLossCu.value = avg(allData, 'loss_cu', false)
-      avgLossCm.value = avg(allData, 'loss_cm', false)
-      avgLossBd.value = avg(allData, 'loss_bd', false)
-      avgLossNode1.value = avg(allData, 'loss_node_1', false)
-      avgLossNode2.value = avg(allData, 'loss_node_2', false)
-      avgLossNode3.value = avg(allData, 'loss_node_3', false)
-      avgLossNode4.value = avg(allData, 'loss_node_4', false)
+      avgLossCt.value = avg(allData, 'loss_ct', false, 1)
+      avgLossCu.value = avg(allData, 'loss_cu', false, 1)
+      avgLossCm.value = avg(allData, 'loss_cm', false, 1)
+      avgLossBd.value = avg(allData, 'loss_bd', false, 1)
+      avgLossNode1.value = avg(allData, 'loss_node_1', false, 1)
+      avgLossNode2.value = avg(allData, 'loss_node_2', false, 1)
+      avgLossNode3.value = avg(allData, 'loss_node_3', false, 1)
+      avgLossNode4.value = avg(allData, 'loss_node_4', false, 1)
       syncProbeChartVisibility()
     }
 

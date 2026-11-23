@@ -40,6 +40,7 @@ Thumbs.db
 # Cloudflare Workers
 .wrangler/
 dist/
+data/
 
 # Local credentials and build outputs
 .dev.vars

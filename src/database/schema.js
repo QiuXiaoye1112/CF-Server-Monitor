@@ -4,6 +4,7 @@ import { attachDiskMetricsObject, flattenDiskMetrics, isDisabledProbeMetric, nor
 import { ensureServerOptimization, buildHistoryId, getServerHistoryInfo, getHistoryIdRange } from './indexOptimization.js';
 import { addHistoryColumns } from './updateDatabase.js';
 import {
+  buildBucketedLatencyQuery,
   buildSparseHistoryQuery,
   shouldUseSparseHistorySampling
 } from './historySampling.js';
@@ -19,9 +20,10 @@ import {
   DASHBOARD_LATENCY_WINDOW_QUERY_CONCURRENCY
 } from '../utils/config.js';
 
-let dbInitialized = false;
+const initializedDbs = new WeakSet();
 
 const LOSS_AGG_COLUMNS = new Set(['loss_ct', 'loss_cu', 'loss_cm', 'loss_bd', 'loss_node_1', 'loss_node_2', 'loss_node_3', 'loss_node_4']);
+const PING_AGG_COLUMNS = new Set(['ping_ct', 'ping_cu', 'ping_cm', 'ping_bd', 'ping_node_1', 'ping_node_2', 'ping_node_3', 'ping_node_4']);
 const DEFAULT_HISTORY_MAX_POINTS = 160;
 const LATENCY_NODE_FIELDS = ['ct', 'cu', 'cm', 'bd', 'node_1', 'node_2', 'node_3', 'node_4'];
 const DASHBOARD_LATENCY_COLUMNS = LATENCY_NODE_FIELDS
@@ -47,7 +49,7 @@ export function clearDashboardLatencyHistoryCache() {
 }
 
 export async function initDatabase(db) {
-  if (dbInitialized) return;
+  if (!db || initializedDbs.has(db)) return;
 
   debug('初始化数据库');
   
@@ -121,7 +123,7 @@ export async function initDatabase(db) {
     await db.prepare(createHistoryTableSql('metrics_history')).run();
 
     debug('✅ 数据库初始化完成');
-    dbInitialized = true;
+    initializedDbs.add(db);
   } catch (e) {
     console.error('❌ 数据库初始化失败:', e);
   }
@@ -137,7 +139,7 @@ export async function clearHistory(db) {
     await db.prepare(`DROP TABLE IF EXISTS metrics_history_old`).run();
     debug('✅ 已删除 metrics_history_old 表');
     
-    dbInitialized = false;
+    initializedDbs.delete(db);
     
     await initDatabase(db);
 
@@ -213,12 +215,14 @@ export async function getMetricsHistory(
 
   const columnList = columns.split(',').map(c => c.trim()).filter(c => c && c !== 'timestamp');
   const sourceColumns = columnList.join(', ');
-  const lossColumns = columnList.filter(col => LOSS_AGG_COLUMNS.has(col));
-  const lossWindowExpressions = lossColumns.map(col =>
-    `MAX(${col}) OVER (PARTITION BY bucket) AS ${col}_bucket_max`
-  );
+  const latencyColumns = columnList.filter(col => LOSS_AGG_COLUMNS.has(col) || PING_AGG_COLUMNS.has(col));
+  const latencyWindowExpressions = latencyColumns.map(col => (
+    LOSS_AGG_COLUMNS.has(col)
+      ? `CASE WHEN MAX(CASE WHEN ${col} = 'false' THEN 1 ELSE 0 END) OVER (PARTITION BY bucket) = 1 THEN 'false' ELSE ROUND(AVG(CASE WHEN ${col} IS NOT NULL AND ${col} != 'false' THEN CAST(${col} AS REAL) END) OVER (PARTITION BY bucket), 1) END AS ${col}_bucket_agg`
+      : `CASE WHEN MAX(CASE WHEN ${col} = 'false' THEN 1 ELSE 0 END) OVER (PARTITION BY bucket) = 1 THEN 'false' ELSE CAST(ROUND(AVG(CASE WHEN typeof(${col}) IN ('integer', 'real') AND ${col} > 0 THEN ${col} END) OVER (PARTITION BY bucket)) AS INTEGER) END AS ${col}_bucket_agg`
+  ));
   const selectColumns = columnList.map(col =>
-    LOSS_AGG_COLUMNS.has(col) ? `${col}_bucket_max AS ${col}` : col
+    (LOSS_AGG_COLUMNS.has(col) || PING_AGG_COLUMNS.has(col)) ? `${col}_bucket_agg AS ${col}` : col
   );
 
   const useSparseSampling = shouldUseSparseHistorySampling(queryHours);
@@ -245,8 +249,6 @@ export async function getMetricsHistory(
   let rawResult;
 
   if (useSparseSampling) {
-    // Long-range queries sample one complete row per time bucket via primary-key seeks.
-    // Computing an exact maximum for loss columns would require scanning every row in the bucket.
     const queryEnd = sparseQueryEnd;
     const firstRangeEnd = Math.min(
       queryEnd,
@@ -265,12 +267,43 @@ export async function getMetricsHistory(
     });
 
     debug('[History] SPARSE ID SAMPLING:', sparseQuery.bindValues.length, 'bind values');
-    const sparseResult = await db.prepare(sparseQuery.sql).bind(...sparseQuery.bindValues).all();
+    const latencyQuery = latencyColumns.length > 0
+      ? buildBucketedLatencyQuery({
+          columns: latencyColumns,
+          queryStart,
+          queryEnd,
+          firstRangeEnd,
+          intervalMs,
+          idPrefix,
+          oldTableExists,
+          tableBoundary: thisSunday.getTime()
+        })
+      : null;
+    const [sparseResult, latencyResult] = await Promise.all([
+      db.prepare(sparseQuery.sql).bind(...sparseQuery.bindValues).all(),
+      latencyQuery ? db.prepare(latencyQuery.sql).bind(...latencyQuery.bindValues).all() : Promise.resolve(null)
+    ]);
+    const mergedResults = [];
+    const sparseRows = sparseResult?.results || [];
+    const latencyRows = latencyResult?.results || [];
+    for (let index = 0; index < sparseRows.length; index++) {
+      const sampleJson = sparseRows[index]?.sample_json;
+      if (!sampleJson) continue;
+      const row = JSON.parse(sampleJson);
+      const latJson = latencyRows[index]?.sample_json;
+      if (latJson) {
+        const latRow = JSON.parse(latJson);
+        for (const col of latencyColumns) {
+          if (Object.prototype.hasOwnProperty.call(latRow, col)) {
+            row[col] = latRow[col];
+          }
+        }
+      }
+      mergedResults.push(row);
+    }
     rawResult = {
       ...sparseResult,
-      results: sparseResult.results
-        .filter(row => row.sample_json)
-        .map(row => JSON.parse(row.sample_json))
+      results: mergedResults
     };
   } else {
     const sourceQueries = [];
@@ -306,7 +339,7 @@ export async function getMetricsHistory(
             PARTITION BY bucket
             ORDER BY timestamp
           ) AS rn
-          ${lossWindowExpressions.length ? `,\n          ${lossWindowExpressions.join(',\n          ')}` : ''}
+          ${latencyWindowExpressions.length ? `,\n          ${latencyWindowExpressions.join(',\n          ')}` : ''}
         FROM bucketed
       )
       SELECT timestamp, ${selectColumns.join(', ')}
@@ -337,7 +370,7 @@ function normalizeLatencyHistoryValue(value, metricType) {
   if (!Number.isFinite(number)) return null;
 
   if (metricType === 'loss') {
-    return Math.max(0, Math.min(100, Math.round(number)));
+    return Math.max(0, Math.min(100, Math.round(number * 10) / 10));
   }
   return number > 0 ? Math.round(number) : null;
 }
@@ -463,8 +496,8 @@ export async function getDashboardLatencyHistory(db, servers, options = {}) {
 
       const intervalMs = Math.max(10_000, Math.ceil((queryEnd - queryStart) / points));
       const idPrefix = getHistoryIdRange(historyInfo.partitionId).startId;
-      const querySparseHistory = async queryColumns => {
-        const sparseQuery = buildSparseHistoryQuery({
+      const queryBucketedLatency = async queryColumns => {
+        const latencyQuery = buildBucketedLatencyQuery({
           columns: queryColumns,
           queryStart,
           queryEnd,
@@ -475,10 +508,10 @@ export async function getDashboardLatencyHistory(db, servers, options = {}) {
           tableBoundary: thisSunday.getTime(),
           sampleOrder: 'DESC'
         });
-        return db.prepare(sparseQuery.sql).bind(...sparseQuery.bindValues).all();
+        return db.prepare(latencyQuery.sql).bind(...latencyQuery.bindValues).all();
       };
 
-      const rawResult = await querySparseHistory(columns);
+      const rawResult = await queryBucketedLatency(columns);
       const window = normalizeDashboardLatencyWindow(rawResult.results, { queryStart, intervalMs, points });
       result.set(serverId, window);
       if (useCache) {
@@ -525,7 +558,7 @@ export async function weeklyCleanup(db) {
     }
   
     // 3. 重新初始化数据库以创建新的 metrics_history 表
-    dbInitialized = false;
+    initializedDbs.delete(db);
     await initDatabase(db);
 
     debug('[Cleanup] 已创建新的 metrics_history 表');
@@ -557,9 +590,9 @@ export async function saveMetricsHistory(db, serverId, historyPartitionId, metri
 
   const parseLoss = (val) => {
     if (isDisabledProbeMetric(val)) return DISABLED_PROBE_VALUE;
-    const num = parseInt(val);
+    const num = parseFloat(val);
     if (Number.isNaN(num)) return null;
-    return Math.max(0, Math.min(100, num));
+    return Math.max(0, Math.min(100, Math.round(num * 100) / 100));
   };
 
   const insertHistoryRow = async () => {

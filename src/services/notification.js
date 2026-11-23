@@ -794,8 +794,13 @@ async function sendSmtpNotification(settings, context, formattedMsg) {
     return `SMTP 通知配置错误: ${e.message}`;
   }
   try {
-    // 动态导入：cloudflare-smtp 依赖 cloudflare:sockets，仅在运行时（Workers）加载
-    const { sendMail } = await import('cloudflare-smtp');
+    // Workers 使用 cloudflare-smtp，独立 Node.js 运行时回退到内建 SMTP 客户端
+    let sendMail;
+    try {
+      ({ sendMail } = await import('cloudflare-smtp'));
+    } catch (_) {
+      ({ sendMail } = await import('../standalone/nodeSmtp.js'));
+    }
     const subject = `${context.emoji || ''} ${context.event || getNotificationMessages(settings).events.notification}`.trim();
     const text = String(formattedMsg || '').replace(/\*/g, '');
     await withSmtpRetry(() => sendMail(

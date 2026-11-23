@@ -57,7 +57,7 @@ const HISTORY_AGGREGATION_MAX_FIELDS = Object.freeze([
 const HISTORY_AGGREGATION_AVG_FIELDS = Object.freeze([
   'cpu', 'ram_used', 'swap_used',
   'ping_ct', 'ping_cu', 'ping_cm', 'ping_bd',
-  'loss_ct', 'loss_cu', 'loss_cm', 'loss_bd'
+  'ping_node_1', 'ping_node_2', 'ping_node_3', 'ping_node_4'
 ]);
 
 export const HISTORY_METRIC_AGGREGATION_POLICY = Object.freeze({
@@ -107,14 +107,14 @@ export const HISTORY_TABLE_COLUMNS = Object.freeze([
   ['ping_node_2', 'INTEGER DEFAULT 0'],
   ['ping_node_3', 'INTEGER DEFAULT 0'],
   ['ping_node_4', 'INTEGER DEFAULT 0'],
-  ['loss_ct', 'INTEGER DEFAULT NULL'],
-  ['loss_cu', 'INTEGER DEFAULT NULL'],
-  ['loss_cm', 'INTEGER DEFAULT NULL'],
-  ['loss_bd', 'INTEGER DEFAULT NULL'],
-  ['loss_node_1', 'INTEGER DEFAULT NULL'],
-  ['loss_node_2', 'INTEGER DEFAULT NULL'],
-  ['loss_node_3', 'INTEGER DEFAULT NULL'],
-  ['loss_node_4', 'INTEGER DEFAULT NULL'],
+  ['loss_ct', 'REAL DEFAULT NULL'],
+  ['loss_cu', 'REAL DEFAULT NULL'],
+  ['loss_cm', 'REAL DEFAULT NULL'],
+  ['loss_bd', 'REAL DEFAULT NULL'],
+  ['loss_node_1', 'REAL DEFAULT NULL'],
+  ['loss_node_2', 'REAL DEFAULT NULL'],
+  ['loss_node_3', 'REAL DEFAULT NULL'],
+  ['loss_node_4', 'REAL DEFAULT NULL'],
   ['ram_total', 'REAL DEFAULT 0'],
   ['ram_used', 'REAL DEFAULT 0'],
   ['swap_total', 'REAL DEFAULT 0'],
