@@ -17,6 +17,10 @@ import { detectBillingCycle, detectCurrencySymbol, normalizeBillingCycle, normal
 const PING_NODE_FIELDS = ['custom_ct', 'custom_cu', 'custom_cm', 'custom_bd', 'node_1', 'node_2', 'node_3', 'node_4'];
 const DURABLE_OBJECTS_WEBSOCKET_MESSAGE_BILLING_RATIO = 20;
 
+function normalizePingNodeName(value) {
+  return String(value ?? '').trim().slice(0, 32);
+}
+
 function toUsageNumber(value) {
   const number = Number(value);
   return Number.isFinite(number) && number > 0 ? number : 0;
@@ -947,7 +951,7 @@ export async function handleAdminAPI(request, env, sys, loadFullSettings = null,
       });
     }
     else if (data.action === 'edit') {
-      const { id, name, server_group, region, tags, note, price, billing_cycle, auto_renewal, currency, expire_date, traffic_limit, traffic_calc_type, traffic_alert_percent, interface: networkInterfaceInput, reset_day, collect_interval, report_interval, wss_report_interval, connection_mode, ping_mode, auto_update, custom_ct, custom_cu, custom_cm, custom_bd, node_1, node_2, node_3, node_4, rx_correction, tx_correction, offline_notify_disabled, is_hidden } = data;
+      const { id, name, server_group, region, tags, note, price, billing_cycle, auto_renewal, currency, expire_date, traffic_limit, traffic_calc_type, traffic_alert_percent, interface: networkInterfaceInput, reset_day, collect_interval, report_interval, wss_report_interval, connection_mode, ping_mode, auto_update, custom_ct, custom_cu, custom_cm, custom_bd, node_1, node_2, node_3, node_4, custom_ct_name, custom_cu_name, custom_cm_name, custom_bd_name, node_1_name, node_2_name, node_3_name, node_4_name, rx_correction, tx_correction, offline_notify_disabled, is_hidden } = data;
       if (!id || !isValidUUID(id)) {
         return createBadRequestResponse('invalidServerId');
       }
@@ -1002,7 +1006,7 @@ export async function handleAdminAPI(request, env, sys, loadFullSettings = null,
       try {
         await env.DB.prepare(`
           UPDATE servers
-          SET name = ?, server_group = ?, region = ?, tags = ?, note = ?, price = ?, billing_cycle = ?, auto_renewal = ?, currency = ?, expire_date = ?, traffic_limit = ?, traffic_calc_type = ?, "interface" = ?, reset_day = ?, collect_interval = ?, report_interval = ?, wss_report_interval = ?, connection_mode = ?, ping_mode = ?, auto_update = ?, custom_ct = ?, custom_cu = ?, custom_cm = ?, custom_bd = ?, node_1 = ?, node_2 = ?, node_3 = ?, node_4 = ?, rx_correction = ?, tx_correction = ?, offline_notify_disabled = ?, is_hidden = ?, traffic_alert_percent = ?
+          SET name = ?, server_group = ?, region = ?, tags = ?, note = ?, price = ?, billing_cycle = ?, auto_renewal = ?, currency = ?, expire_date = ?, traffic_limit = ?, traffic_calc_type = ?, "interface" = ?, reset_day = ?, collect_interval = ?, report_interval = ?, wss_report_interval = ?, connection_mode = ?, ping_mode = ?, auto_update = ?, custom_ct = ?, custom_cu = ?, custom_cm = ?, custom_bd = ?, node_1 = ?, node_2 = ?, node_3 = ?, node_4 = ?, custom_ct_name = ?, custom_cu_name = ?, custom_cm_name = ?, custom_bd_name = ?, node_1_name = ?, node_2_name = ?, node_3_name = ?, node_4_name = ?, rx_correction = ?, tx_correction = ?, offline_notify_disabled = ?, is_hidden = ?, traffic_alert_percent = ?
           WHERE id = ?
         `).bind(
           name || '',
@@ -1033,6 +1037,14 @@ export async function handleAdminAPI(request, env, sys, loadFullSettings = null,
           pingNodes.values.node_2 ?? null,
           pingNodes.values.node_3 ?? null,
           pingNodes.values.node_4 ?? null,
+          normalizePingNodeName(custom_ct_name),
+          normalizePingNodeName(custom_cu_name),
+          normalizePingNodeName(custom_cm_name),
+          normalizePingNodeName(custom_bd_name),
+          normalizePingNodeName(node_1_name),
+          normalizePingNodeName(node_2_name),
+          normalizePingNodeName(node_3_name),
+          normalizePingNodeName(node_4_name),
           safeRx,
           safeTx,
           normalizeBooleanFlag(offline_notify_disabled),
@@ -1159,9 +1171,11 @@ export async function handleAdminAPI(request, env, sys, loadFullSettings = null,
             INSERT INTO servers (id, name, server_group, region, tags, note, price, billing_cycle, auto_renewal,
               currency, expire_date,
               traffic_limit, traffic_calc_type, "interface", reset_day, collect_interval, report_interval, wss_report_interval, connection_mode, ping_mode,
-              auto_update, custom_ct, custom_cu, custom_cm, custom_bd, node_1, node_2, node_3, node_4, rx_correction, tx_correction,
+              auto_update, custom_ct, custom_cu, custom_cm, custom_bd, node_1, node_2, node_3, node_4,
+              custom_ct_name, custom_cu_name, custom_cm_name, custom_bd_name, node_1_name, node_2_name, node_3_name, node_4_name,
+              rx_correction, tx_correction,
               offline_notify_disabled, is_hidden, sort_order, history_partition_id, timestamp, traffic_alert_percent)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           `).bind(
             server.id,
             server.name || '',
@@ -1190,6 +1204,14 @@ export async function handleAdminAPI(request, env, sys, loadFullSettings = null,
             normalizeImportedPingNodeValue(server.custom_bd),
             normalizeImportedPingNodeValue(server.node_1), normalizeImportedPingNodeValue(server.node_2),
             normalizeImportedPingNodeValue(server.node_3), normalizeImportedPingNodeValue(server.node_4),
+            normalizePingNodeName(server.custom_ct_name),
+            normalizePingNodeName(server.custom_cu_name),
+            normalizePingNodeName(server.custom_cm_name),
+            normalizePingNodeName(server.custom_bd_name),
+            normalizePingNodeName(server.node_1_name),
+            normalizePingNodeName(server.node_2_name),
+            normalizePingNodeName(server.node_3_name),
+            normalizePingNodeName(server.node_4_name),
             server.rx_correction ?? null,
             server.tx_correction ?? null,
             normalizeBooleanFlag(server.offline_notify_disabled),

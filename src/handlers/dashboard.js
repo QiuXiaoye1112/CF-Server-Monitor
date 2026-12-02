@@ -2,6 +2,7 @@ import { checkAuth, simpleAuthResponse } from '../middleware/auth.js';
 import { getDashboardLatencyHistory, getLatestMetrics, getLatestMetricsForAllServers } from '../database/schema.js';
 import { getAllServers, getServerDetail } from '../utils/cache.js';
 import { mergeMetricsIntoServer, coerceNumericMetricFields } from '../utils/metrics.js';
+import { buildAgentConfig } from '../utils/agentConfig.js';
 import { normalizeLongHistoryPoints } from '../utils/settings.js';
 import { createSuccessResponse, createBadRequestResponse, createNotFoundResponse } from '../utils/errors.js';
 import {
@@ -17,6 +18,14 @@ import {
 } from '../utils/config.js';
 
 const PROBE_FIELDS = ['ct', 'cu', 'cm', 'bd', 'node_1', 'node_2', 'node_3', 'node_4'];
+
+export function getEnabledPingNodes(server, sys) {
+  const config = buildAgentConfig(server, sys);
+  return PROBE_FIELDS.filter(field => {
+    const configKey = field.startsWith('node_') ? field : `custom_${field}`;
+    return Boolean(String(config?.[configKey] || '').trim());
+  });
+}
 
 // REST 接口中，丢包值为 null 表示该探针没有可用样本；此时隐藏对应的延迟和丢包字段。
 export function omitNullLossProbeFields(item) {
@@ -199,6 +208,7 @@ export async function handleServerAPI(request, env, sys) {
     getRealtimeStateForServers(env, [id])
   ]);
   mergeMetricsIntoServer(server, latestMetrics);
+  server.enabled_ping_nodes = getEnabledPingNodes(server, sys);
   server.latestReportUpdates = realtimeState.latestReportUpdates;
   server.sysConfig = {
     long_history_points: Number(normalizeLongHistoryPoints(sys.long_history_points))
@@ -242,6 +252,7 @@ export async function handleServersAPI(request, env, sys) {
       isOnline = (now - latestMetrics.timestamp) < 300000;
       mergeMetricsIntoServer(server, latestMetrics);
     }
+    server.enabled_ping_nodes = getEnabledPingNodes(server, sys);
     normalizePublicIpFields(server);
     
     if (isOnline) {
@@ -283,6 +294,10 @@ export async function handleServersAPI(request, env, sys) {
       custom_cu_name: sys.custom_cu_name || '联通',
       custom_cm_name: sys.custom_cm_name || '移动',
       custom_bd_name: sys.custom_bd_name || 'BGP',
+      node_1_name: sys.node_1_name || 'Node 1',
+      node_2_name: sys.node_2_name || 'Node 2',
+      node_3_name: sys.node_3_name || 'Node 3',
+      node_4_name: sys.node_4_name || 'Node 4',
       display_mode: sys.display_mode || 'bar',
       latency_window: {
         points: DASHBOARD_LATENCY_WINDOW_POINTS,

@@ -169,56 +169,80 @@
       <div class="form-row">
         <div class="form-group flex-1">
           <label class="form-label">
-            {{ settings.custom_ct_name || trans.customCt }}
+            {{ editForm.custom_ct_name || settings.custom_ct_name || trans.customCt }}
             <HelpTooltip :text="trans.pingNodeTip" />
           </label>
-          <input type="text" name="edit_custom_ct" autocomplete="off" v-model.trim="editForm.custom_ct" :class="['form-input', { 'input-invalid': pingNodeErrors.custom_ct }]" :placeholder="settings.custom_ct || 'gd-ct-dualstack.ip.zstaticcdn.com'">
+          <div class="ping-node-fields">
+            <input type="text" name="edit_custom_ct_name" autocomplete="off" v-model.trim="editForm.custom_ct_name" class="form-input ping-node-name" :placeholder="settings.custom_ct_name || trans.customCt">
+            <span class="ping-node-arrow">→</span>
+            <input type="text" name="edit_custom_ct" autocomplete="off" v-model.trim="editForm.custom_ct" :class="['form-input', { 'input-invalid': pingNodeErrors.custom_ct }]" :placeholder="settings.custom_ct || 'gd-ct-dualstack.ip.zstaticcdn.com'">
+          </div>
           <p v-if="pingNodeErrors.custom_ct" class="text-red text-sm mt-1">{{ pingNodeErrors.custom_ct }}</p>
         </div>
         <div class="form-group flex-1">
           <label class="form-label">
-            {{ settings.custom_cu_name || trans.customCu }}
+            {{ editForm.custom_cu_name || settings.custom_cu_name || trans.customCu }}
             <HelpTooltip :text="trans.pingNodeTip" />
           </label>
-          <input type="text" name="edit_custom_cu" autocomplete="off" v-model.trim="editForm.custom_cu" :class="['form-input', { 'input-invalid': pingNodeErrors.custom_cu }]" :placeholder="settings.custom_cu || 'gd-cu-dualstack.ip.zstaticcdn.com'">
+          <div class="ping-node-fields">
+            <input type="text" name="edit_custom_cu_name" autocomplete="off" v-model.trim="editForm.custom_cu_name" class="form-input ping-node-name" :placeholder="settings.custom_cu_name || trans.customCu">
+            <span class="ping-node-arrow">→</span>
+            <input type="text" name="edit_custom_cu" autocomplete="off" v-model.trim="editForm.custom_cu" :class="['form-input', { 'input-invalid': pingNodeErrors.custom_cu }]" :placeholder="settings.custom_cu || 'gd-cu-dualstack.ip.zstaticcdn.com'">
+          </div>
           <p v-if="pingNodeErrors.custom_cu" class="text-red text-sm mt-1">{{ pingNodeErrors.custom_cu }}</p>
         </div>
       </div>
       <div class="form-row">
         <div class="form-group flex-1">
           <label class="form-label">
-            {{ settings.custom_cm_name || trans.customCm }}
+            {{ editForm.custom_cm_name || settings.custom_cm_name || trans.customCm }}
             <HelpTooltip :text="trans.pingNodeTip" />
           </label>
-          <input type="text" name="edit_custom_cm" autocomplete="off" v-model.trim="editForm.custom_cm" :class="['form-input', { 'input-invalid': pingNodeErrors.custom_cm }]" :placeholder="settings.custom_cm || 'gd-cm-dualstack.ip.zstaticcdn.com'">
+          <div class="ping-node-fields">
+            <input type="text" name="edit_custom_cm_name" autocomplete="off" v-model.trim="editForm.custom_cm_name" class="form-input ping-node-name" :placeholder="settings.custom_cm_name || trans.customCm">
+            <span class="ping-node-arrow">→</span>
+            <input type="text" name="edit_custom_cm" autocomplete="off" v-model.trim="editForm.custom_cm" :class="['form-input', { 'input-invalid': pingNodeErrors.custom_cm }]" :placeholder="settings.custom_cm || 'gd-cm-dualstack.ip.zstaticcdn.com'">
+          </div>
           <p v-if="pingNodeErrors.custom_cm" class="text-red text-sm mt-1">{{ pingNodeErrors.custom_cm }}</p>
         </div>
         <div class="form-group flex-1">
           <label class="form-label">
-            {{ settings.custom_bd_name || trans.customBd }}
+            {{ editForm.custom_bd_name || settings.custom_bd_name || trans.customBd }}
             <HelpTooltip :text="trans.pingNodeTip" />
           </label>
-          <input type="text" name="edit_custom_bd" autocomplete="off" v-model.trim="editForm.custom_bd" :class="['form-input', { 'input-invalid': pingNodeErrors.custom_bd }]" :placeholder="settings.custom_bd || 'ip.zstaticcdn.com'">
+          <div class="ping-node-fields">
+            <input type="text" name="edit_custom_bd_name" autocomplete="off" v-model.trim="editForm.custom_bd_name" class="form-input ping-node-name" :placeholder="settings.custom_bd_name || trans.customBd">
+            <span class="ping-node-arrow">→</span>
+            <input type="text" name="edit_custom_bd" autocomplete="off" v-model.trim="editForm.custom_bd" :class="['form-input', { 'input-invalid': pingNodeErrors.custom_bd }]" :placeholder="settings.custom_bd || 'ip.zstaticcdn.com'">
+          </div>
           <p v-if="pingNodeErrors.custom_bd" class="text-red text-sm mt-1">{{ pingNodeErrors.custom_bd }}</p>
         </div>
       </div>
       <div class="form-row">
         <div v-for="(field, index) in ['node_1', 'node_2']" :key="field" class="form-group flex-1">
           <label class="form-label">
-            {{ settings[`${field}_name`] || `Node ${index + 1}` }}
+            {{ editForm[`${field}_name`] || settings[`${field}_name`] || `Node ${index + 1}` }}
             <HelpTooltip :text="trans.pingNodeTip" />
           </label>
-          <input type="text" :name="`edit_${field}`" autocomplete="off" v-model.trim="editForm[field]" :class="['form-input', { 'input-invalid': pingNodeErrors[field] }]" :placeholder="settings[field] || 'host[:port] / [IPv6]:port'">
+          <div class="ping-node-fields">
+            <input type="text" :name="`edit_${field}_name`" autocomplete="off" v-model.trim="editForm[`${field}_name`]" class="form-input ping-node-name" :placeholder="settings[`${field}_name`] || `Node ${index + 1}`">
+            <span class="ping-node-arrow">→</span>
+            <input type="text" :name="`edit_${field}`" autocomplete="off" v-model.trim="editForm[field]" :class="['form-input', { 'input-invalid': pingNodeErrors[field] }]" :placeholder="settings[field] || 'host[:port] / [IPv6]:port'">
+          </div>
           <p v-if="pingNodeErrors[field]" class="text-red text-sm mt-1">{{ pingNodeErrors[field] }}</p>
         </div>
       </div>
       <div class="form-row">
         <div v-for="(field, index) in ['node_3', 'node_4']" :key="field" class="form-group flex-1">
           <label class="form-label">
-            {{ settings[`${field}_name`] || `Node ${index + 3}` }}
+            {{ editForm[`${field}_name`] || settings[`${field}_name`] || `Node ${index + 3}` }}
             <HelpTooltip :text="trans.pingNodeTip" />
           </label>
-          <input type="text" :name="`edit_${field}`" autocomplete="off" v-model.trim="editForm[field]" :class="['form-input', { 'input-invalid': pingNodeErrors[field] }]" :placeholder="settings[field] || 'host[:port] / [IPv6]:port'">
+          <div class="ping-node-fields">
+            <input type="text" :name="`edit_${field}_name`" autocomplete="off" v-model.trim="editForm[`${field}_name`]" class="form-input ping-node-name" :placeholder="settings[`${field}_name`] || `Node ${index + 3}`">
+            <span class="ping-node-arrow">→</span>
+            <input type="text" :name="`edit_${field}`" autocomplete="off" v-model.trim="editForm[field]" :class="['form-input', { 'input-invalid': pingNodeErrors[field] }]" :placeholder="settings[field] || 'host[:port] / [IPv6]:port'">
+          </div>
           <p v-if="pingNodeErrors[field]" class="text-red text-sm mt-1">{{ pingNodeErrors[field] }}</p>
         </div>
       </div>
